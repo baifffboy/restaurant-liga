@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: kitchen-service
+
+server:
+  port: 8082
