@@ -3,4 +3,8 @@ spring:
     name: kitchen-service
 
 server:
-  port: 8082
+  port: 8080
+
+logging:
+  file:
+    name: /app/logs/application.log
