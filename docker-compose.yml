@@ -1,0 +1,82 @@
+services:
+  kitchen-service:
+    build: ./kitchen-service
+    container_name: kitchen-service
+    restart: unless-stopped
+    ports:
+      - 8082:8080
+    volumes:
+      - ./logs/kitchen:/app/logs
+    networks:
+      - restaurant-network
+    depends_on:
+      kitchen-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://kitchen-db:5432/kitchen_db
+      SPRING_DATASOURCE_USERNAME: kitchen_user
+      SPRING_DATASOURCE_PASSWORD: kitchen_password
+
+  kitchen-db:
+    image: postgres:17
+    container_name: kitchen-db
+    restart: unless-stopped
+    ports:
+      - 5433:5432
+    environment:
+      POSTGRES_USER: kitchen_user
+      POSTGRES_PASSWORD: kitchen_password
+      POSTGRES_DB: kitchen_db
+    volumes:
+      - ./data/kitchen:/var/lib/postgresql/data
+    networks:
+      - restaurant-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U kitchen_user -d kitchen_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  waiter-service:
+    build: ./waiter-service
+    container_name: waiter-service
+    restart: unless-stopped
+    ports:
+      - 8081:8080
+    volumes:
+      - ./logs/waiter:/app/logs
+    networks:
+      - restaurant-network
+    depends_on:
+      waiter-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://waiter-db:5432/waiter_db
+      SPRING_DATASOURCE_USERNAME: waiter_user
+      SPRING_DATASOURCE_PASSWORD: waiter_password
+
+  waiter-db:
+    image: postgres:17
+    container_name: waiter-db
+    restart: unless-stopped
+    ports:
+      - 5432:5432
+    environment:
+      POSTGRES_USER: waiter_user
+      POSTGRES_PASSWORD: waiter_password
+      POSTGRES_DB: waiter_db
+    volumes:
+      - ./data/waiter:/var/lib/postgresql/data
+    networks:
+      - restaurant-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U waiter_user -d waiter_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  restaurant-network:
+    driver: bridge
