@@ -18,10 +18,14 @@
     <dependencyManagement>
         <dependencies>
 
+            <!-- удалил отсюда, чтобы избежать повтора
+             все зависимости что есть сейчас в проекте
+             управляются spring-boot-starter-parent (транзитивно) -->
+
             <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-starter-actuator</artifactId>
-                <version>${spring-boot.version}</version>
+                <groupId>net.datafaker</groupId>
+                <artifactId>datafaker</artifactId>
+                <version>2.7.0</version>
             </dependency>
 
         </dependencies>
