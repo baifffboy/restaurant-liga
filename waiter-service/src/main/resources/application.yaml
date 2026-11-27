@@ -1,6 +1,13 @@
 spring:
   application:
     name: waiter-service
+  liquibase:
+    change-log: classpath:db/changelog/master.xml
+    enabled: true
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/waiter_db}
+    username: ${SPRING_DATASOURCE_USERNAME:waiter_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:waiter_password}
 
 server:
   port: 8080
