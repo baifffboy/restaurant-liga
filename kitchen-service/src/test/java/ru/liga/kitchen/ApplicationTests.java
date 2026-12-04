@@ -1,4 +1,4 @@
-package ru.liga;
+package ru.liga.kitchen;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

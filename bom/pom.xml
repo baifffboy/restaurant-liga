@@ -18,14 +18,30 @@
     <dependencyManagement>
         <dependencies>
 
-            <!-- удалил отсюда, чтобы избежать повтора
-             все зависимости что есть сейчас в проекте
-             управляются spring-boot-starter-parent (транзитивно) -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>2025.1.4</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>3.2.0</version>
+            </dependency>
 
             <dependency>
                 <groupId>net.datafaker</groupId>
                 <artifactId>datafaker</artifactId>
                 <version>2.7.0</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>2025.1.4</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
 
         </dependencies>

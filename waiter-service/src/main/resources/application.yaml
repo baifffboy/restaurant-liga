@@ -2,16 +2,29 @@ spring:
   application:
     name: waiter-service
   liquibase:
-    change-log: classpath:db/changelog/master.xml
+    change-log: classpath:db/changelog/db.changelog-master.xml
     enabled: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/waiter_db}
     username: ${SPRING_DATASOURCE_USERNAME:waiter_user}
     password: ${SPRING_DATASOURCE_PASSWORD:waiter_password}
 
-server:
-  port: 8080
-
 logging:
   file:
     name: /app/logs/application.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 100MB
+  level:
+    ru.liga.waiter: INFO
+
+# для того чтобы через actuator переключать логи по эндпоинту http://localhost:8081/actuator/ru.liga.waiter
+# с заголовком -H "Content-Type: application/json"
+# и телом -d '{"configuredLevel": "DEBUG"}'
+management:
+  endpoints:
+    web:
+      exposure:
+        include: loggers, health, info, liquibase

@@ -6,6 +6,6 @@ CREATE TABLE waiter_order (
     waiter_id BIGINT NOT NULL,
     table_no VARCHAR(255) NOT NULL,
     CONSTRAINT pk_waiter_order PRIMARY KEY (order_no),
-    CONSTRAINT fk_waiter_order_waiter FOREIGN KEY waiter_id
+    CONSTRAINT fk_waiter_order_waiter FOREIGN KEY (waiter_id)
         REFERENCES waiter_account (waiter_id)
 );

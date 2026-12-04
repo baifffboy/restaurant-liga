@@ -1,0 +1,155 @@
+package ru.liga.waiter.service.impl;
+
+import feign.FeignException;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import ru.liga.waiter.client.KitchenClient;
+import ru.liga.waiter.dto.kitchen.KitchenCheckRequest;
+import ru.liga.waiter.dto.kitchen.KitchenCheckResponse;
+import ru.liga.waiter.dto.request.OrderCreateRequest;
+import ru.liga.waiter.dto.response.OrderResponse;
+import ru.liga.waiter.dto.response.OrderStatusResponse;
+import ru.liga.waiter.dto.response.PageResponse;
+import ru.liga.waiter.exception.*;
+import ru.liga.waiter.mapper.OrderMapper;
+import ru.liga.waiter.model.MenuItem;
+import ru.liga.waiter.model.Order;
+import ru.liga.waiter.model.OrderItem;
+import ru.liga.waiter.model.OrderStatus;
+import ru.liga.waiter.repository.MenuItemRepository;
+import ru.liga.waiter.repository.OrderRepository;
+import ru.liga.waiter.service.OrderService;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static ru.liga.waiter.model.OrderStatus.*;
+
+/**
+ * Бизнес-логика работы с заказами.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class OrderServiceImpl implements OrderService {
+
+    /**
+     * Допустимые переходы между статусами заказа.
+     */
+    private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED_TRANSITIONS = Map.of(
+            NEW, EnumSet.of(COOKING, CANCELLED),
+            COOKING, EnumSet.of(READY, CANCELLED),
+            READY, EnumSet.of(SERVED),
+            SERVED, EnumSet.noneOf(OrderStatus.class),
+            CANCELLED, EnumSet.noneOf(OrderStatus.class));
+
+    OrderRepository orderRepository;
+    MenuItemRepository menuItemRepository;
+    OrderMapper orderMapper;
+    KitchenClient kitchenClient;
+
+    @Override
+    public PageResponse<OrderResponse> getOrders(int page, int size) {
+        log.debug("Получение заказов: page={}, size={}", page, size);
+        var orders = orderMapper.toResponseList(orderRepository.findAll(page, size));
+        return PageResponse.of(orders, page, size, orderRepository.count());
+    }
+
+    @Override
+    public PageResponse<OrderResponse> getOrdersByStatus(OrderStatus status, int page, int size) {
+        log.debug("Получение заказов со статусом {}: page={}, size={}", status, page, size);
+        var orders = orderMapper.toResponseList(orderRepository.findByStatus(status, page, size));
+        return PageResponse.of(orders, page, size, orderRepository.countByStatus(status));
+    }
+
+    @Override
+    public OrderResponse getOrder(Long id) {
+        log.debug("Получение заказа id={}", id);
+        return orderMapper.toResponse(findOrThrow(id));
+    }
+
+    @Override
+    public OrderResponse createOrder(OrderCreateRequest request) {
+        log.info("Создание заказа для стола {}, позиций: {}", request.tableNumber(), request.items().size());
+
+        List<OrderItem> items = request.items().stream()
+                .map(item -> {
+                    MenuItem menuItem = menuItemRepository.findById(item.menuItemId())
+                            .orElseThrow(() -> new MenuItemNotFoundException(item.menuItemId()));
+                    return orderMapper.toOrderItem(menuItem, item.quantity());
+                })
+                .toList();
+
+        KitchenCheckResponse check = askKitchen(items);
+        if (!check.canCook()) {
+            String reasons = check.unavailableDishes().stream()
+                    .map(dish -> dish.dishName() + " (" + dish.reason() + ")")
+                    .collect(Collectors.joining("; "));
+            throw new OrderCannotBeCookedException(reasons);
+        }
+
+        BigDecimal total = items.stream()
+                .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Instant now = Instant.now();
+
+        Order saved = orderRepository.save(Order.builder()
+                .tableNumber(request.tableNumber())
+                .items(items)
+                .totalPrice(total)
+                .status(NEW)
+                .comment(request.comment())
+                .estimatedCookingMinutes(check.estimatedCookingTimeMinutes())
+                .createdAt(now)
+                .updatedAt(now)
+                .build());
+        log.info("Заказ создан: id={}, сумма={}", saved.getId(), saved.getTotalPrice());
+        return orderMapper.toResponse(saved);
+    }
+
+    @Override
+    public OrderStatusResponse getOrderStatus(Long id) {
+        log.debug("Получение статуса заказа id={}", id);
+        return orderMapper.toStatusResponse(findOrThrow(id));
+    }
+
+    @Override
+    public OrderStatusResponse updateOrderStatus(Long id, OrderStatus newStatus) {
+        Order order = findOrThrow(id);
+        OrderStatus current = order.getStatus();
+        log.info("Смена статуса заказа id={}: {} -> {}", id, current, newStatus);
+
+        if (!ALLOWED_TRANSITIONS.get(current).contains(newStatus)) {
+            throw new InvalidOrderStatusTransitionException(current, newStatus);
+        }
+        order.setStatus(newStatus);
+        order.setUpdatedAt(Instant.now());
+        return orderMapper.toStatusResponse(orderRepository.save(order));
+    }
+
+    private KitchenCheckResponse askKitchen(List<OrderItem> items) {
+        try {
+            KitchenCheckResponse response = kitchenClient.checkOrder(
+                    new KitchenCheckRequest(orderMapper.toKitchenItems(items)));
+            log.info("Ответ кухни: canCook={}, время={} мин", response.canCook(),
+                    response.estimatedCookingTimeMinutes());
+            return response;
+        } catch (FeignException e) {
+            log.error("Ошибка вызова сервиса кухни, HTTP-статус: {}", e.status(), e);
+            throw new KitchenServiceUnavailableException(e);
+        }
+    }
+
+    private Order findOrThrow(Long id) {
+        return orderRepository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
+    }
+}
