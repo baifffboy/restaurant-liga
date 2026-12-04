@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 @Schema(description = "Запрос на создание или изменение позиции меню")
 public record MenuItemRequest(
 
-        @Schema(description = "Название блюда (должно совпадать с названием блюда на кухне)", example = "Паста Карбонара")
+        @Schema(description = "Название блюда (должно совпадать с названием на кухне)", example = "Паста Карбонара")
         @NotBlank(message = "Название блюда не может быть пустым")
         @Size(max = 100, message = "Название блюда не должно превышать 100 символов")
         String name,

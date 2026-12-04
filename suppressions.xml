@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+        "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+        "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<suppressions>
+    <!-- Тесты: Javadoc, магические числа, повторяющиеся литералы -->
+    <suppress checks="MissingJavadoc.*|MagicNumber|MultipleStringLiterals"
+              files="[\\/]src[\\/]test[\\/]"/>
+
+    <!-- Spring Boot main-класс -->
+    <suppress checks="HideUtilityClassConstructor|MissingJavadocMethod"
+              files=".*Application\.java"/>
+
+    <!-- Числа в аннотациях валидации (@Size, @Max) -->
+    <suppress checks="MagicNumber"
+              files="[\\/]dto[\\/]"/>
+
+    <!-- Лимит страницы в контроллерах -->
+    <suppress checks="MagicNumber"
+              files="[\\/]controller[\\/].*Controller\.java"/>
+
+    <!-- Поля, которые Lombok (@FieldDefaults / @RequiredArgsConstructor) делает private -->
+    <suppress checks="VisibilityModifier"
+              files="[\\/]src[\\/]"/>
+
+    <!-- Импорты -->
+    <suppress checks="AvoidStarImport|UnusedImports"
+              files="[\\/]src[\\/]"/>
+
+    <!-- Утилитный класс -->
+    <suppress checks="HideUtilityClassConstructor|JavadocMethod"
+              files="PageSlicer\.java"/>
+</suppressions>

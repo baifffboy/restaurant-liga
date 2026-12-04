@@ -24,4 +24,19 @@ management:
   endpoints:
     web:
       exposure:
-        include: loggers, health, info, liquibase
+        include:
+          - loggers
+          - health
+          - info
+          - liquibase
+          - metrics
+          - prometheus
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: kitchen-service
+    description: Сервис кухни
+    version: "@project.version@"

@@ -21,7 +21,7 @@ public class OpenApiConfig {
     public OpenAPI kitchenOpenApi() {
         return new OpenAPI().info(new Info()
                 .title("Kitchen Service API")
-                .description("REST API сервиса кухни: складские данные блюд и проверка возможности приготовления заказа")
+                .description("REST API сервиса кухни: данные блюд и проверка возможности приготовления заказа")
                 .version("1.0.0"));
     }
 }

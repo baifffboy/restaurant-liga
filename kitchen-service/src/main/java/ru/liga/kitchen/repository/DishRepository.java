@@ -1,9 +1,7 @@
 package ru.liga.kitchen.repository;
 
 import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 import ru.liga.kitchen.model.Dish;
 
@@ -16,10 +14,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * Репозиторий-заглушка: хранит блюда в памяти приложения.
  * После подключения базы данных будет заменён на Spring Data репозиторий.
  */
-@Slf4j
 @Repository
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@RequiredArgsConstructor
 public class DishRepository {
 
     Map<Long, Dish> storage = new ConcurrentHashMap<>();

@@ -9,6 +9,7 @@ import ru.liga.kitchen.dto.request.CookCheckItemRequest;
 import ru.liga.kitchen.dto.request.CookCheckRequest;
 import ru.liga.kitchen.dto.response.CookCheckResponse;
 import ru.liga.kitchen.dto.response.UnavailableDishResponse;
+import ru.liga.kitchen.metrics.CookingCheckMetrics;
 import ru.liga.kitchen.model.Dish;
 import ru.liga.kitchen.repository.DishRepository;
 import ru.liga.kitchen.service.CookingCheckService;
@@ -18,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Бизнес-логика проверки возможности приготовления заказа.
+ * Реализация {@link CookingCheckService}: бизнес-логика проверки возможности приготовления заказа.
  */
 @Slf4j
 @Service
@@ -27,6 +28,7 @@ import java.util.Optional;
 public class CookingCheckServiceImpl implements CookingCheckService {
 
     DishRepository dishRepository;
+    CookingCheckMetrics cookingCheckMetrics;
 
     @Override
     public CookCheckResponse check(CookCheckRequest request) {
@@ -47,6 +49,7 @@ public class CookingCheckServiceImpl implements CookingCheckService {
 
         boolean canCook = unavailable.isEmpty();
         log.info("Результат проверки заказа: canCook={}, время={} мин", canCook, maxCookingTime);
+        cookingCheckMetrics.checkCompleted(canCook);
         return new CookCheckResponse(canCook, canCook ? maxCookingTime : 0, unavailable);
     }
 }
