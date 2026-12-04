@@ -8,7 +8,7 @@
     <changeSet id="005-create-waiter-account-name-index"
                author="Ilya_Yakimov"
                runInTransaction="false">
-        <sqlFile path="005-create-waiter-account-name-index.sql" relativeToChangelogFile="true"
+        <sqlFile path="sql/005-create-waiter-account-name-index.sql" relativeToChangelogFile="true"/>
         <rollback>
             <sqlFile path="sql/rollback/005-create-waiter-account-name-index-rollback.sql"/>
         </rollback>

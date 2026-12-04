@@ -14,8 +14,8 @@ services:
         condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://kitchen-db:5432/kitchen_db
-      SPRING_DATASOURCE_USERNAME: ${KITCHEN_DB_USER}
-      SPRING_DATASOURCE_PASSWORD: ${KITCHEN_DB_PASSWORD}
+      SPRING_DATASOURCE_USERNAME: ${KITCHEN_DB_USER:-kitchen_user}
+      SPRING_DATASOURCE_PASSWORD: ${KITCHEN_DB_PASSWORD:-kitchen_password}
 
   kitchen-db:
     image: postgres:17
@@ -32,7 +32,7 @@ services:
       POSTGRES_PASSWORD: ${KITCHEN_DB_PASSWORD:?Set KITCHEN_DB_PASSWORD}
       POSTGRES_DB: ${KITCHEN_DB_NAME:?Set KITCHEN_DB_NAME}
     volumes:
-      - ./data/kitchen:/var/lib/postgresql/data
+      - C:/liga/volume/kitchen:/var/lib/postgresql/data
     networks:
       - restaurant-network
     healthcheck:
@@ -57,8 +57,9 @@ services:
         condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://waiter-db:5432/waiter_db
-      SPRING_DATASOURCE_USERNAME: ${WAITER_DB_USER}
-      SPRING_DATASOURCE_PASSWORD: ${WAITER_DB_PASSWORD}
+      SPRING_DATASOURCE_USERNAME: ${WAITER_DB_USER:-waiter_user}
+      SPRING_DATASOURCE_PASSWORD: ${WAITER_DB_PASSWORD:-waiter_password}
+      KITCHEN_SERVICE_URL: http://kitchen-service:8080
 
   waiter-db:
     image: postgres:17
@@ -75,7 +76,7 @@ services:
       POSTGRES_PASSWORD: ${WAITER_DB_PASSWORD:?Set WAITER_DB_PASSWORD}
       POSTGRES_DB: ${WAITER_DB_NAME:?Set WAITER_DB_NAME}
     volumes:
-      - ./data/waiter:/var/lib/postgresql/data
+      - C:/liga/volume/waiter:/var/lib/postgresql/data
     networks:
       - restaurant-network
     healthcheck:

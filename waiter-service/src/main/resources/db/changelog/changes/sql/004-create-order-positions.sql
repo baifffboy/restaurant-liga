@@ -5,8 +5,8 @@ CREATE TABLE order_positions (
     order_no BIGINT NOT NULL,
     menu_position_id BIGINT NOT NULL,
     CONSTRAINT pk_order_positions PRIMARY KEY (composition_id),
-    CONSTRAINT fk_order_positions_order FOREIGN KEY order_no
+    CONSTRAINT fk_order_positions_order FOREIGN KEY (order_no)
         REFERENCES waiter_order(order_no),
-    CONSTRAINT fk_order_positions_menu FOREIGN KEY menu_position_id
+    CONSTRAINT fk_order_positions_menu FOREIGN KEY (menu_position_id)
             REFERENCES menu(id)
 );

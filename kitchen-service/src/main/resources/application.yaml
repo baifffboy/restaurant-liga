@@ -6,9 +6,22 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:kitchen_user}
     password: ${SPRING_DATASOURCE_PASSWORD:kitchen_password}
 
-server:
-  port: 8080
-
 logging:
   file:
     name: /app/logs/application.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 100MB
+  level:
+    ru.liga.kitchen: INFO
+
+# для того чтобы через actuator переключать логи по эндпоинту http://localhost:8082/actuator/ru.liga.kitchen
+# с заголовком -H "Content-Type: application/json"
+# и телом -d '{"configuredLevel": "DEBUG"}'
+management:
+  endpoints:
+    web:
+      exposure:
+        include: loggers, health, info, liquibase
