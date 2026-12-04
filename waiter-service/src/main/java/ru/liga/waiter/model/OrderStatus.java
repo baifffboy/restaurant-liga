@@ -1,32 +1,39 @@
 package ru.liga.waiter.model;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /**
  * Статус заказа.
  */
+@RequiredArgsConstructor
+@Getter
 public enum OrderStatus {
 
     /**
      * Заказ создан и ожидает передачи на кухню.
      */
-    NEW,
+    NEW("new"),
 
     /**
      * Заказ готовится на кухне.
      */
-    COOKING,
+    COOKING("cooking"),
 
     /**
      * Заказ приготовлен и ожидает выдачи.
      */
-    READY,
+    READY("ready"),
 
     /**
      * Заказ подан клиенту.
      */
-    SERVED,
+    SERVED("served"),
 
     /**
      * Заказ отменён.
      */
-    CANCELLED
+    CANCELLED("cancelled");
+
+    private final String tag;
 }

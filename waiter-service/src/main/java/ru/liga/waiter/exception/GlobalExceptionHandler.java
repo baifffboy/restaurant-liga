@@ -1,6 +1,7 @@
 package ru.liga.waiter.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -93,6 +94,20 @@ public class GlobalExceptionHandler {
         log.debug("Нечитаемое тело запроса [{}]: {}", request.getRequestURI(), ex.getMessage());
         return build(HttpStatus.BAD_REQUEST, "Тело запроса отсутствует или содержит некорректный JSON",
                 request, List.of());
+    }
+
+    /**
+     * Нарушение ограничений параметров метода (400).
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiError> handleConstraintViolation(ConstraintViolationException ex,
+                                                              HttpServletRequest request) {
+        List<String> details = ex.getConstraintViolations().stream()
+                .map(violation -> violation.getMessage())
+                .sorted()
+                .toList();
+        log.warn("Нарушены ограничения параметров [{}]: {}", request.getRequestURI(), details);
+        return build(HttpStatus.BAD_REQUEST, "Ошибка валидации параметров запроса", request, details);
     }
 
     /**

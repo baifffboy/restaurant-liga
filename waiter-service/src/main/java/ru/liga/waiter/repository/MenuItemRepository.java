@@ -1,9 +1,7 @@
 package ru.liga.waiter.repository;
 
 import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 import ru.liga.waiter.model.MenuItem;
 
@@ -18,10 +16,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * Репозиторий-заглушка: хранит меню в памяти приложения.
  * После подключения базы данных будет заменён на Spring Data репозиторий.
  */
-@Slf4j
 @Repository
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@RequiredArgsConstructor
 public class MenuItemRepository {
 
     Map<Long, MenuItem> storage = new ConcurrentHashMap<>();
@@ -78,6 +74,8 @@ public class MenuItemRepository {
     }
 
     /**
+     * Возвращает общее количество позиций меню.
+     *
      * @return общее количество позиций меню
      */
     public long count() {

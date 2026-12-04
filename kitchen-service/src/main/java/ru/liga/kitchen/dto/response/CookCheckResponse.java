@@ -17,7 +17,7 @@ public record CookCheckResponse(
         @Schema(description = "Можно ли приготовить весь заказ", example = "true")
         boolean canCook,
 
-        @Schema(description = "Ориентировочное время приготовления, мин (0, если заказ приготовить нельзя)", example = "15")
+        @Schema(description = "Время приготовления, мин (0, если заказ приготовить нельзя)", example = "15")
         int estimatedCookingTimeMinutes,
 
         @Schema(description = "Блюда, которые приготовить нельзя")

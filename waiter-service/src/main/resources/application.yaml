@@ -27,4 +27,19 @@ management:
   endpoints:
     web:
       exposure:
-        include: loggers, health, info, liquibase
+        include:
+          - loggers
+          - health
+          - info
+          - liquibase
+          - metrics
+          - prometheus
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: waiter-service
+    description: Сервис официанта
+    version: "@project.version@"

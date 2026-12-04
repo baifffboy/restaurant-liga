@@ -15,6 +15,8 @@ import ru.liga.waiter.dto.response.OrderStatusResponse;
 import ru.liga.waiter.dto.response.PageResponse;
 import ru.liga.waiter.exception.*;
 import ru.liga.waiter.mapper.OrderMapper;
+import ru.liga.waiter.metrics.OrderMetrics;
+import ru.liga.waiter.metrics.RejectionReason;
 import ru.liga.waiter.model.MenuItem;
 import ru.liga.waiter.model.Order;
 import ru.liga.waiter.model.OrderItem;
@@ -34,7 +36,7 @@ import java.util.stream.Collectors;
 import static ru.liga.waiter.model.OrderStatus.*;
 
 /**
- * Бизнес-логика работы с заказами.
+ * Реализация {@link OrderService}: бизнес-логика работы с заказами.
  */
 @Slf4j
 @Service
@@ -56,6 +58,7 @@ public class OrderServiceImpl implements OrderService {
     MenuItemRepository menuItemRepository;
     OrderMapper orderMapper;
     KitchenClient kitchenClient;
+    OrderMetrics orderMetrics;
 
     @Override
     public PageResponse<OrderResponse> getOrders(int page, int size) {
@@ -94,6 +97,7 @@ public class OrderServiceImpl implements OrderService {
             String reasons = check.unavailableDishes().stream()
                     .map(dish -> dish.dishName() + " (" + dish.reason() + ")")
                     .collect(Collectors.joining("; "));
+            orderMetrics.orderRejected(RejectionReason.CANNOT_BE_COOKED);
             throw new OrderCannotBeCookedException(reasons);
         }
 
@@ -112,6 +116,7 @@ public class OrderServiceImpl implements OrderService {
                 .createdAt(now)
                 .updatedAt(now)
                 .build());
+        orderMetrics.orderCreated(total);
         log.info("Заказ создан: id={}, сумма={}", saved.getId(), saved.getTotalPrice());
         return orderMapper.toResponse(saved);
     }
@@ -133,7 +138,9 @@ public class OrderServiceImpl implements OrderService {
         }
         order.setStatus(newStatus);
         order.setUpdatedAt(Instant.now());
-        return orderMapper.toStatusResponse(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        orderMetrics.orderStatusChanged(newStatus);
+        return orderMapper.toStatusResponse(saved);
     }
 
     private KitchenCheckResponse askKitchen(List<OrderItem> items) {
@@ -145,6 +152,7 @@ public class OrderServiceImpl implements OrderService {
             return response;
         } catch (FeignException e) {
             log.error("Ошибка вызова сервиса кухни, HTTP-статус: {}", e.status(), e);
+            orderMetrics.orderRejected(RejectionReason.KITCHEN_UNAVAILABLE);
             throw new KitchenServiceUnavailableException(e);
         }
     }
