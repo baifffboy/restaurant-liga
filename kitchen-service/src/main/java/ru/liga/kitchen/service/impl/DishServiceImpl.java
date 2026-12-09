@@ -12,7 +12,7 @@ import ru.liga.kitchen.exception.DishAlreadyExistsException;
 import ru.liga.kitchen.exception.DishNotFoundException;
 import ru.liga.kitchen.mapper.DishMapper;
 import ru.liga.kitchen.model.Dish;
-import ru.liga.kitchen.repository.DishRepository;
+import ru.liga.kitchen.repository.DishRepositoryInterface;
 import ru.liga.kitchen.service.DishService;
 
 /**
@@ -24,7 +24,7 @@ import ru.liga.kitchen.service.DishService;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class DishServiceImpl implements DishService {
 
-    DishRepository dishRepository;
+    DishRepositoryInterface dishRepository;
     DishMapper dishMapper;
 
     @Override
@@ -39,9 +39,10 @@ public class DishServiceImpl implements DishService {
         if (dishRepository.existsByName(request.name())) {
             throw new DishAlreadyExistsException(request.name());
         }
-        Dish saved = dishRepository.save(dishMapper.toModel(request));
-        log.info("Блюдо создано: id={}, название=«{}»", saved.getId(), saved.getName());
-        return dishMapper.toResponse(saved);
+        Dish dish = dishMapper.toModel(request);
+        dishRepository.insert(dish);
+        log.info("Блюдо создано: id={}, название=«{}»", dish.getId(), dish.getName());
+        return dishMapper.toResponse(dish);
     }
 
     @Override
@@ -49,13 +50,14 @@ public class DishServiceImpl implements DishService {
         log.info("Изменение блюда id={}", id);
         Dish dish = findOrThrow(id);
         dishMapper.updateModel(request, dish);
-        return dishMapper.toResponse(dishRepository.save(dish));
+        dishRepository.update(dish);
+        return dishMapper.toResponse(dish);
     }
 
     @Override
     public void deleteDish(Long id) {
         log.info("Удаление блюда id={}", id);
-        if (!dishRepository.deleteById(id)) {
+        if (dishRepository.deleteById(id) == 0) {
             throw new DishNotFoundException(id);
         }
     }

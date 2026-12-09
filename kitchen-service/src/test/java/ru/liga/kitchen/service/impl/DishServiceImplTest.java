@@ -13,7 +13,7 @@ import ru.liga.kitchen.exception.DishAlreadyExistsException;
 import ru.liga.kitchen.exception.DishNotFoundException;
 import ru.liga.kitchen.mapper.DishMapper;
 import ru.liga.kitchen.model.Dish;
-import ru.liga.kitchen.repository.DishRepository;
+import ru.liga.kitchen.repository.DishRepositoryInterface;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +31,7 @@ class DishServiceImplTest {
     private static final Long ID = 1L;
 
     @Mock
-    DishRepository dishRepository;
+    DishRepositoryInterface dishRepository;
 
     @Mock
     DishMapper dishMapper;
@@ -69,11 +69,11 @@ class DishServiceImplTest {
         Dish newDish = new Dish(null, "Борщ", List.of("Свёкла", "Капуста"), 20);
         when(dishRepository.existsByName("Борщ")).thenReturn(false);
         when(dishMapper.toModel(request)).thenReturn(newDish);
-        when(dishRepository.save(newDish)).thenReturn(dish);
-        when(dishMapper.toResponse(dish)).thenReturn(response);
+        when(dishRepository.insert(newDish)).thenReturn(1);
+        when(dishMapper.toResponse(newDish)).thenReturn(response);
 
         assertThat(dishService.createDish(request)).isEqualTo(response);
-        verify(dishRepository).save(newDish);
+        verify(dishRepository).insert(newDish);
     }
 
     @Test
@@ -85,7 +85,7 @@ class DishServiceImplTest {
         assertThatThrownBy(() -> dishService.createDish(request))
                 .isInstanceOf(DishAlreadyExistsException.class)
                 .hasMessageContaining("Борщ");
-        verify(dishRepository, never()).save(any(Dish.class));
+        verify(dishRepository, never()).insert(any(Dish.class));
     }
 
     @Test
@@ -93,12 +93,12 @@ class DishServiceImplTest {
     void updateDishUpdatesDish() {
         DishUpdateRequest request = new DishUpdateRequest(List.of("Свёкла", "Говядина"), 25);
         when(dishRepository.findById(ID)).thenReturn(Optional.of(dish));
-        when(dishRepository.save(dish)).thenReturn(dish);
+        when(dishRepository.update(dish)).thenReturn(1);
         when(dishMapper.toResponse(dish)).thenReturn(response);
 
         assertThat(dishService.updateDish(ID, request)).isEqualTo(response);
         verify(dishMapper).updateModel(request, dish);
-        verify(dishRepository).save(dish);
+        verify(dishRepository).update(dish);
     }
 
     @Test
@@ -110,13 +110,13 @@ class DishServiceImplTest {
         assertThatThrownBy(() -> dishService.updateDish(ID, request))
                 .isInstanceOf(DishNotFoundException.class);
         verifyNoInteractions(dishMapper);
-        verify(dishRepository, never()).save(any(Dish.class));
+        verify(dishRepository, never()).update(any(Dish.class));
     }
 
     @Test
     @DisplayName("deleteDish: удаляет существующее блюдо")
     void deleteDishDeletesDish() {
-        when(dishRepository.deleteById(ID)).thenReturn(true);
+        when(dishRepository.deleteById(ID)).thenReturn(1);
 
         assertThatCode(() -> dishService.deleteDish(ID)).doesNotThrowAnyException();
         verify(dishRepository).deleteById(ID);
@@ -125,7 +125,7 @@ class DishServiceImplTest {
     @Test
     @DisplayName("deleteDish: бросает DishNotFoundException, если блюдо не найдено")
     void deleteDishThrowsWhenNotFound() {
-        when(dishRepository.deleteById(ID)).thenReturn(false);
+        when(dishRepository.deleteById(ID)).thenReturn(0);
 
         assertThatThrownBy(() -> dishService.deleteDish(ID))
                 .isInstanceOf(DishNotFoundException.class)

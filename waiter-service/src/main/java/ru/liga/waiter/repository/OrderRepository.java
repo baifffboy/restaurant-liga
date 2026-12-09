@@ -2,6 +2,10 @@ package ru.liga.waiter.repository;
 
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
+import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import ru.liga.waiter.model.Order;
 import ru.liga.waiter.model.OrderStatus;
@@ -14,23 +18,18 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Репозиторий-заглушка: хранит заказы в памяти приложения.
- * После подключения базы данных будет заменён на Spring Data репозиторий.
+ * In-memory реализация {@link OrderRepositoryInterface}. Активна в профиле {@code in-memory}.
  */
 @Repository
+@Profile("in-memory")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-public class OrderRepository {
+public class OrderRepository implements OrderRepositoryInterface {
 
     Map<Long, Order> storage = new ConcurrentHashMap<>();
     AtomicLong idSequence = new AtomicLong();
 
-    /**
-     * Сохраняет заказ; при отсутствии идентификатора генерирует новый.
-     *
-     * @param order заказ
-     * @return сохранённый заказ
-     */
-    public Order save(Order order) {
+    @Override
+    public <S extends Order> S save(S order) {
         if (order.getId() == null) {
             order.setId(idSequence.incrementAndGet());
         }
@@ -38,58 +37,31 @@ public class OrderRepository {
         return order;
     }
 
-    /**
-     * Ищет заказ по идентификатору.
-     *
-     * @param id идентификатор заказа
-     * @return заказ или пустой {@link Optional}
-     */
+    @Override
     public Optional<Order> findById(Long id) {
         return Optional.ofNullable(storage.get(id));
     }
 
-    /**
-     * Возвращает страницу всех заказов, отсортированных по идентификатору.
-     *
-     * @param page номер страницы (с нуля)
-     * @param size размер страницы
-     * @return заказы запрошенной страницы
-     */
-    public List<Order> findAll(int page, int size) {
+    @Override
+    public Page<Order> findAll(Pageable pageable) {
         List<Order> sorted = storage.values().stream()
                 .sorted(Comparator.comparing(Order::getId))
                 .toList();
-        return PageSlicer.slice(sorted, page, size);
+        return toPage(sorted, pageable);
     }
 
-    /**
-     * @return общее количество заказов
-     */
-    public long count() {
-        return storage.size();
-    }
-
-    /**
-     * Возвращает страницу заказов с указанным статусом.
-     *
-     * @param status статус заказа
-     * @param page   номер страницы (с нуля)
-     * @param size   размер страницы
-     * @return заказы запрошенной страницы
-     */
-    public List<Order> findByStatus(OrderStatus status, int page, int size) {
+    @Override
+    public Page<Order> findByStatus(OrderStatus status, Pageable pageable) {
         List<Order> sorted = storage.values().stream()
                 .filter(order -> order.getStatus() == status)
                 .sorted(Comparator.comparing(Order::getId))
                 .toList();
-        return PageSlicer.slice(sorted, page, size);
+        return toPage(sorted, pageable);
     }
 
-    /**
-     * @param status статус заказа
-     * @return количество заказов с указанным статусом
-     */
-    public long countByStatus(OrderStatus status) {
-        return storage.values().stream().filter(order -> order.getStatus() == status).count();
+    private Page<Order> toPage(List<Order> sorted, Pageable pageable) {
+        int from = (int) Math.min(pageable.getOffset(), sorted.size());
+        int to = Math.min(from + pageable.getPageSize(), sorted.size());
+        return new PageImpl<>(sorted.subList(from, to), pageable, sorted.size());
     }
 }

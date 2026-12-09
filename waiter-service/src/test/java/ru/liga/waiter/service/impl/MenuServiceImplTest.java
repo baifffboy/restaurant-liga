@@ -6,6 +6,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import ru.liga.waiter.dto.request.MenuItemRequest;
 import ru.liga.waiter.dto.response.MenuItemResponse;
 import ru.liga.waiter.dto.response.PageResponse;
@@ -13,7 +15,7 @@ import ru.liga.waiter.exception.MenuItemAlreadyExistsException;
 import ru.liga.waiter.exception.MenuItemNotFoundException;
 import ru.liga.waiter.mapper.MenuItemMapper;
 import ru.liga.waiter.model.MenuItem;
-import ru.liga.waiter.repository.MenuItemRepository;
+import ru.liga.waiter.repository.MenuItemRepositoryInterface;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -32,7 +34,7 @@ class MenuServiceImplTest {
     private static final Long ID = 1L;
 
     @Mock
-    MenuItemRepository menuItemRepository;
+    MenuItemRepositoryInterface menuItemRepository;
 
     @Mock
     MenuItemMapper menuItemMapper;
@@ -50,9 +52,9 @@ class MenuServiceImplTest {
         List<MenuItem> items = List.of(item, new MenuItem(2L, "Тирамису", "Десерт", new BigDecimal("380.00")));
         List<MenuItemResponse> responses = List.of(response,
                 new MenuItemResponse(2L, "Тирамису", "Десерт", new BigDecimal("380.00")));
-        when(menuItemRepository.findAll(0, 2)).thenReturn(items);
+        PageRequest pageable = PageRequest.of(0, 2);
+        when(menuItemRepository.findAll(pageable)).thenReturn(new PageImpl<>(items, pageable, 5));
         when(menuItemMapper.toResponseList(items)).thenReturn(responses);
-        when(menuItemRepository.count()).thenReturn(5L);
 
         PageResponse<MenuItemResponse> page = menuService.getMenu(0, 2);
 
@@ -67,7 +69,7 @@ class MenuServiceImplTest {
     @DisplayName("createMenuItem: сохраняет новую позицию")
     void createMenuItemSavesItem() {
         MenuItem newItem = new MenuItem(null, "Борщ", "Со сметаной", new BigDecimal("320.00"));
-        when(menuItemRepository.findByName("Борщ")).thenReturn(Optional.empty());
+        when(menuItemRepository.findByNameIgnoreCase("Борщ")).thenReturn(Optional.empty());
         when(menuItemMapper.toModel(request)).thenReturn(newItem);
         when(menuItemRepository.save(newItem)).thenReturn(item);
         when(menuItemMapper.toResponse(item)).thenReturn(response);
@@ -79,7 +81,7 @@ class MenuServiceImplTest {
     @Test
     @DisplayName("createMenuItem: бросает MenuItemAlreadyExistsException, если название занято")
     void createMenuItemThrowsWhenNameExists() {
-        when(menuItemRepository.findByName("Борщ")).thenReturn(Optional.of(item));
+        when(menuItemRepository.findByNameIgnoreCase("Борщ")).thenReturn(Optional.of(item));
 
         assertThatThrownBy(() -> menuService.createMenuItem(request))
                 .isInstanceOf(MenuItemAlreadyExistsException.class)
@@ -91,7 +93,7 @@ class MenuServiceImplTest {
     @DisplayName("updateMenuItem: обновляет позицию")
     void updateMenuItemUpdatesItem() {
         when(menuItemRepository.findById(ID)).thenReturn(Optional.of(item));
-        when(menuItemRepository.findByName("Борщ")).thenReturn(Optional.empty());
+        when(menuItemRepository.findByNameIgnoreCase("Борщ")).thenReturn(Optional.empty());
         when(menuItemRepository.save(item)).thenReturn(item);
         when(menuItemMapper.toResponse(item)).thenReturn(response);
 
@@ -103,7 +105,7 @@ class MenuServiceImplTest {
     @DisplayName("updateMenuItem: можно сохранить прежнее название этой же позиции")
     void updateMenuItemAllowsOwnName() {
         when(menuItemRepository.findById(ID)).thenReturn(Optional.of(item));
-        when(menuItemRepository.findByName("Борщ")).thenReturn(Optional.of(item));
+        when(menuItemRepository.findByNameIgnoreCase("Борщ")).thenReturn(Optional.of(item));
         when(menuItemRepository.save(item)).thenReturn(item);
         when(menuItemMapper.toResponse(item)).thenReturn(response);
 
@@ -126,7 +128,7 @@ class MenuServiceImplTest {
     void updateMenuItemThrowsWhenNameTakenByAnotherItem() {
         MenuItem another = new MenuItem(2L, "Борщ", "Другая", new BigDecimal("100.00"));
         when(menuItemRepository.findById(ID)).thenReturn(Optional.of(item));
-        when(menuItemRepository.findByName("Борщ")).thenReturn(Optional.of(another));
+        when(menuItemRepository.findByNameIgnoreCase("Борщ")).thenReturn(Optional.of(another));
 
         assertThatThrownBy(() -> menuService.updateMenuItem(ID, request))
                 .isInstanceOf(MenuItemAlreadyExistsException.class);
@@ -136,7 +138,7 @@ class MenuServiceImplTest {
     @Test
     @DisplayName("deleteMenuItem: удаляет существующую позицию")
     void deleteMenuItemDeletesItem() {
-        when(menuItemRepository.deleteById(ID)).thenReturn(true);
+        when(menuItemRepository.existsById(ID)).thenReturn(true);
 
         assertThatCode(() -> menuService.deleteMenuItem(ID)).doesNotThrowAnyException();
         verify(menuItemRepository).deleteById(ID);
@@ -145,9 +147,10 @@ class MenuServiceImplTest {
     @Test
     @DisplayName("deleteMenuItem: бросает MenuItemNotFoundException, если позиции нет")
     void deleteMenuItemThrowsWhenNotFound() {
-        when(menuItemRepository.deleteById(ID)).thenReturn(false);
+        when(menuItemRepository.existsById(ID)).thenReturn(false);
 
         assertThatThrownBy(() -> menuService.deleteMenuItem(ID))
                 .isInstanceOf(MenuItemNotFoundException.class);
+        verify(menuItemRepository, never()).deleteById(ID);
     }
 }

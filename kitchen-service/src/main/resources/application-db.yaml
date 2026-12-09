@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/kitchen_db}
+    username: ${SPRING_DATASOURCE_USERNAME:kitchen_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:kitchen_password}
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: ru.liga.kitchen.model

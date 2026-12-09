@@ -5,7 +5,10 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.liga.waiter.client.KitchenClient;
 import ru.liga.waiter.dto.kitchen.KitchenCheckRequest;
 import ru.liga.waiter.dto.kitchen.KitchenCheckResponse;
@@ -21,8 +24,8 @@ import ru.liga.waiter.model.MenuItem;
 import ru.liga.waiter.model.Order;
 import ru.liga.waiter.model.OrderItem;
 import ru.liga.waiter.model.OrderStatus;
-import ru.liga.waiter.repository.MenuItemRepository;
-import ru.liga.waiter.repository.OrderRepository;
+import ru.liga.waiter.repository.MenuItemRepositoryInterface;
+import ru.liga.waiter.repository.OrderRepositoryInterface;
 import ru.liga.waiter.service.OrderService;
 
 import java.math.BigDecimal;
@@ -37,12 +40,22 @@ import static ru.liga.waiter.model.OrderStatus.*;
 
 /**
  * Реализация {@link OrderService}: бизнес-логика работы с заказами.
+ * Так как в схеме {@code waiter_order.waiter_id} объявлен {@code NOT NULL} с FK на {@code waiter_account},
+ * все создаваемые заказы приписываются фиксированному официанту {@link #DEFAULT_WAITER_ID}.
+ * В проде официантов создаёт data-generator, в тестах — вставка через {@code @Sql}.
+ * Хранилище (БД или память) выбирается профилем Spring: {@code db} или {@code in-memory}.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class OrderServiceImpl implements OrderService {
+
+    /**
+     * Идентификатор официанта, которому приписываются все создаваемые заказы.
+     * Обязан существовать в {@code waiter_account} из-за FK-ограничения.
+     */
+    static final long DEFAULT_WAITER_ID = 1L;
 
     /**
      * Допустимые переходы между статусами заказа.
@@ -54,8 +67,8 @@ public class OrderServiceImpl implements OrderService {
             SERVED, EnumSet.noneOf(OrderStatus.class),
             CANCELLED, EnumSet.noneOf(OrderStatus.class));
 
-    OrderRepository orderRepository;
-    MenuItemRepository menuItemRepository;
+    OrderRepositoryInterface orderRepository;
+    MenuItemRepositoryInterface menuItemRepository;
     OrderMapper orderMapper;
     KitchenClient kitchenClient;
     OrderMetrics orderMetrics;
@@ -63,15 +76,17 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public PageResponse<OrderResponse> getOrders(int page, int size) {
         log.debug("Получение заказов: page={}, size={}", page, size);
-        var orders = orderMapper.toResponseList(orderRepository.findAll(page, size));
-        return PageResponse.of(orders, page, size, orderRepository.count());
+        Page<Order> pageResult = orderRepository.findAll(PageRequest.of(page, size));
+        return PageResponse.of(orderMapper.toResponseList(pageResult.getContent()),
+                page, size, pageResult.getTotalElements());
     }
 
     @Override
     public PageResponse<OrderResponse> getOrdersByStatus(OrderStatus status, int page, int size) {
         log.debug("Получение заказов со статусом {}: page={}, size={}", status, page, size);
-        var orders = orderMapper.toResponseList(orderRepository.findByStatus(status, page, size));
-        return PageResponse.of(orders, page, size, orderRepository.countByStatus(status));
+        Page<Order> pageResult = orderRepository.findByStatus(status, PageRequest.of(page, size));
+        return PageResponse.of(orderMapper.toResponseList(pageResult.getContent()),
+                page, size, pageResult.getTotalElements());
     }
 
     @Override
@@ -108,8 +123,8 @@ public class OrderServiceImpl implements OrderService {
 
         Order saved = orderRepository.save(Order.builder()
                 .tableNumber(request.tableNumber())
+                .waiterId(DEFAULT_WAITER_ID)
                 .items(items)
-                .totalPrice(total)
                 .status(NEW)
                 .comment(request.comment())
                 .estimatedCookingMinutes(check.estimatedCookingTimeMinutes())
@@ -128,6 +143,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional
     public OrderStatusResponse updateOrderStatus(Long id, OrderStatus newStatus) {
         Order order = findOrThrow(id);
         OrderStatus current = order.getStatus();

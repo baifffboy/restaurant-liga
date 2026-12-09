@@ -14,13 +14,12 @@ import ru.liga.kitchen.dto.response.CookCheckResponse;
 import ru.liga.kitchen.dto.response.UnavailableDishResponse;
 import ru.liga.kitchen.metrics.CookingCheckMetrics;
 import ru.liga.kitchen.model.Dish;
-import ru.liga.kitchen.repository.DishRepository;
+import ru.liga.kitchen.repository.DishRepositoryInterface;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /**
  * Unit-тесты {@link CookingCheckServiceImpl}: репозиторий заменён моком, метрики пишутся в {@link SimpleMeterRegistry}.
@@ -29,7 +28,7 @@ import static org.mockito.Mockito.when;
 class CookingCheckServiceImplTest {
 
     @Mock
-    DishRepository dishRepository;
+    DishRepositoryInterface dishRepository;
 
     private MeterRegistry meterRegistry;
     private CookingCheckServiceImpl cookingCheckService;
@@ -43,10 +42,9 @@ class CookingCheckServiceImplTest {
     @Test
     @DisplayName("check: все блюда есть на кухне, время заказа равно максимальному времени блюда")
     void checkReturnsMaxCookingTimeWhenAllDishesExist() {
-        when(dishRepository.findByName("Пицца Маргарита"))
-                .thenReturn(Optional.of(new Dish(1L, "Пицца Маргарита", List.of("Тесто"), 15)));
-        when(dishRepository.findByName("Борщ"))
-                .thenReturn(Optional.of(new Dish(2L, "Борщ", List.of("Свёкла"), 20)));
+        when(dishRepository.findByNames(List.of("Пицца Маргарита", "Борщ"))).thenReturn(List.of(
+                new Dish(1L, "Пицца Маргарита", List.of("Тесто"), 15),
+                new Dish(2L, "Борщ", List.of("Свёкла"), 20)));
         CookCheckRequest request = new CookCheckRequest(List.of(
                 new CookCheckItemRequest("Пицца Маргарита", 2),
                 new CookCheckItemRequest("Борщ", 1)));
@@ -58,14 +56,14 @@ class CookingCheckServiceImplTest {
         assertThat(response.unavailableDishes()).isEmpty();
         assertThat(meterRegistry.get("kitchen.order.checks").tag("result", "can_cook")
                 .counter().count()).isEqualTo(1.0);
+        verify(dishRepository, times(1)).findByNames(List.of("Пицца Маргарита", "Борщ"));
     }
 
     @Test
     @DisplayName("check: блюда нет на кухне, заказ нельзя приготовить, время равно 0")
     void checkReturnsUnavailableDishWhenDishMissing() {
-        when(dishRepository.findByName("Борщ"))
-                .thenReturn(Optional.of(new Dish(2L, "Борщ", List.of("Свёкла"), 20)));
-        when(dishRepository.findByName("Суши-сет")).thenReturn(Optional.empty());
+        when(dishRepository.findByNames(List.of("Борщ", "Суши-сет"))).thenReturn(List.of(
+                new Dish(2L, "Борщ", List.of("Свёкла"), 20)));
         CookCheckRequest request = new CookCheckRequest(List.of(
                 new CookCheckItemRequest("Борщ", 1),
                 new CookCheckItemRequest("Суши-сет", 1)));
@@ -79,5 +77,18 @@ class CookingCheckServiceImplTest {
                 .containsExactly("Суши-сет");
         assertThat(meterRegistry.get("kitchen.order.checks").tag("result", "cannot_cook")
                 .counter().count()).isEqualTo(1.0);
+    }
+
+    @Test
+    @DisplayName("check: название блюда сопоставляется без учёта регистра")
+    void checkMatchesDishNameIgnoringCase() {
+        when(dishRepository.findByNames(List.of("борщ"))).thenReturn(List.of(
+                new Dish(2L, "Борщ", List.of("Свёкла"), 20)));
+
+        CookCheckResponse response = cookingCheckService.check(
+                new CookCheckRequest(List.of(new CookCheckItemRequest("борщ", 1))));
+
+        assertThat(response.canCook()).isTrue();
+        assertThat(response.estimatedCookingTimeMinutes()).isEqualTo(20);
     }
 }

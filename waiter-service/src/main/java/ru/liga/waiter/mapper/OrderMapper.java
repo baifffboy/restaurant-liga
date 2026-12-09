@@ -52,12 +52,14 @@ public interface OrderMapper {
     OrderStatusResponse toStatusResponse(Order order);
 
     /**
-     * Создаёт позицию заказа, фиксируя название и цену блюда из меню.
+     * Создаёт позицию заказа. Поля {@code dishName} и {@code price} берутся из меню
+     * и не персистятся — при следующем чтении будут вычислены через {@code @Formula}.
      *
      * @param menuItem позиция меню
      * @param quantity количество порций
-     * @return позиция заказа с названием и ценой на момент заказа
+     * @return позиция заказа
      */
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "menuItemId", source = "menuItem.id")
     @Mapping(target = "dishName", source = "menuItem.name")
     @Mapping(target = "price", source = "menuItem.price")

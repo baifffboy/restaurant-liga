@@ -2,6 +2,10 @@ package ru.liga.waiter.repository;
 
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
+import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import ru.liga.waiter.model.MenuItem;
 
@@ -13,23 +17,18 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Репозиторий-заглушка: хранит меню в памяти приложения.
- * После подключения базы данных будет заменён на Spring Data репозиторий.
+ * In-memory реализация {@link MenuItemRepositoryInterface}. Активна в профиле {@code in-memory}.
  */
 @Repository
+@Profile("in-memory")
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-public class MenuItemRepository {
+public class MenuItemRepository implements MenuItemRepositoryInterface {
 
     Map<Long, MenuItem> storage = new ConcurrentHashMap<>();
     AtomicLong idSequence = new AtomicLong();
 
-    /**
-     * Сохраняет позицию меню; при отсутствии идентификатора генерирует новый.
-     *
-     * @param item позиция меню
-     * @return сохранённая позиция
-     */
-    public MenuItem save(MenuItem item) {
+    @Override
+    public <S extends MenuItem> S save(S item) {
         if (item.getId() == null) {
             item.setId(idSequence.incrementAndGet());
         }
@@ -37,58 +36,35 @@ public class MenuItemRepository {
         return item;
     }
 
-    /**
-     * Ищет позицию по идентификатору.
-     *
-     * @param id идентификатор позиции
-     * @return позиция или пустой {@link Optional}
-     */
+    @Override
     public Optional<MenuItem> findById(Long id) {
         return Optional.ofNullable(storage.get(id));
     }
 
-    /**
-     * Ищет позицию по названию без учёта регистра.
-     *
-     * @param name название блюда
-     * @return позиция или пустой {@link Optional}
-     */
-    public Optional<MenuItem> findByName(String name) {
+    @Override
+    public Optional<MenuItem> findByNameIgnoreCase(String name) {
         return storage.values().stream()
                 .filter(item -> item.getName().equalsIgnoreCase(name))
                 .findFirst();
     }
 
-    /**
-     * Возвращает страницу меню, отсортированного по идентификатору.
-     *
-     * @param page номер страницы (с нуля)
-     * @param size размер страницы
-     * @return позиции меню запрошенной страницы
-     */
-    public List<MenuItem> findAll(int page, int size) {
+    @Override
+    public Page<MenuItem> findAll(Pageable pageable) {
         List<MenuItem> sorted = storage.values().stream()
                 .sorted(Comparator.comparing(MenuItem::getId))
                 .toList();
-        return PageSlicer.slice(sorted, page, size);
+        int from = (int) Math.min(pageable.getOffset(), sorted.size());
+        int to = Math.min(from + pageable.getPageSize(), sorted.size());
+        return new PageImpl<>(sorted.subList(from, to), pageable, sorted.size());
     }
 
-    /**
-     * Возвращает общее количество позиций меню.
-     *
-     * @return общее количество позиций меню
-     */
-    public long count() {
-        return storage.size();
+    @Override
+    public boolean existsById(Long id) {
+        return storage.containsKey(id);
     }
 
-    /**
-     * Удаляет позицию меню.
-     *
-     * @param id идентификатор позиции
-     * @return {@code true}, если позиция была удалена
-     */
-    public boolean deleteById(Long id) {
-        return storage.remove(id) != null;
+    @Override
+    public void deleteById(Long id) {
+        storage.remove(id);
     }
 }
