@@ -2,25 +2,23 @@ package ru.liga.kitchen.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
+import ru.liga.kitchen.config.TestcontainersConfig;
 
 /**
- * Базовый класс интеграционных тестов: поднимает приложение целиком и PostgreSQL в Docker (Testcontainers).
- * Для запуска нужен работающий Docker.
+ * Базовый класс интеграционных тестов: поднимает приложение целиком (профиль {@code db})
+ * и PostgreSQL в Docker (Testcontainers).
+ * Контейнер объявлен бином в {@link TestcontainersConfig}, поэтому его жизненный цикл привязан
+ * к Spring-контексту (контекст кэшируется между тестовыми классами — контейнер и JDBC URL не меняются).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Testcontainers
+@ActiveProfiles("db")
+@Import(TestcontainersConfig.class)
 abstract class KitchenIntegrationTestBase {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17");
 
     @Autowired
     MockMvc mockMvc;

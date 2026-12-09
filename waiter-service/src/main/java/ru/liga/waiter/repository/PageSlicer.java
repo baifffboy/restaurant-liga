@@ -17,6 +17,7 @@ final class PageSlicer {
      * @param sorted полный отсортированный список
      * @param page   номер страницы (с нуля)
      * @param size   размер страницы
+     * @param <T>    тип элементов
      * @return элементы запрошенной страницы (пустой список, если страница за пределами данных)
      */
     static <T> List<T> slice(List<T> sorted, int page, int size) {

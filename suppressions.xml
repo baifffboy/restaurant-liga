@@ -30,4 +30,8 @@
     <!-- Утилитный класс -->
     <suppress checks="HideUtilityClassConstructor|JavadocMethod"
               files="PageSlicer\.java"/>
+
+    <!-- Числа внутри аннотаций Hibernate (@Column precision/scale, @Size max и т.п.) -->
+    <suppress checks="MagicNumber"
+              files="[\\/]model[\\/]"/>
 </suppressions>

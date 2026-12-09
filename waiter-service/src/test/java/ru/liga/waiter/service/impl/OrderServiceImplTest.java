@@ -12,6 +12,8 @@ import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import ru.liga.waiter.client.KitchenClient;
 import ru.liga.waiter.dto.kitchen.KitchenCheckItem;
 import ru.liga.waiter.dto.kitchen.KitchenCheckRequest;
@@ -29,8 +31,8 @@ import ru.liga.waiter.model.MenuItem;
 import ru.liga.waiter.model.Order;
 import ru.liga.waiter.model.OrderItem;
 import ru.liga.waiter.model.OrderStatus;
-import ru.liga.waiter.repository.MenuItemRepository;
-import ru.liga.waiter.repository.OrderRepository;
+import ru.liga.waiter.repository.MenuItemRepositoryInterface;
+import ru.liga.waiter.repository.OrderRepositoryInterface;
 import ru.liga.waiter.support.FeignExceptions;
 
 import java.math.BigDecimal;
@@ -52,10 +54,10 @@ class OrderServiceImplTest {
     private static final Long ORDER_ID = 10L;
 
     @Mock
-    OrderRepository orderRepository;
+    OrderRepositoryInterface orderRepository;
 
     @Mock
-    MenuItemRepository menuItemRepository;
+    MenuItemRepositoryInterface menuItemRepository;
 
     @Mock
     KitchenClient kitchenClient;
@@ -88,14 +90,14 @@ class OrderServiceImplTest {
         return Order.builder()
                 .id(ORDER_ID)
                 .tableNumber(5)
-                .items(List.of(new OrderItem(2L, "Борщ", new BigDecimal("320.00"), 1)))
-                .totalPrice(new BigDecimal("320.00"))
+                .waiterId(1L)
+                .items(List.of(new OrderItem(1L, 2L, "Борщ", new BigDecimal("320.00"), 1)))
                 .status(status)
                 .build();
     }
 
     @Test
-    @DisplayName("createOrder: проверяет заказ на кухне, считает сумму, сохраняет со статусом NEW и пишет метрики")
+    @DisplayName("createOrder: проверяет заказ на кухне, сохраняет со статусом NEW и пишет метрики")
     void createOrderSavesOrderAndRecordsMetrics() {
         stubMenu();
         when(kitchenClient.checkOrder(any(KitchenCheckRequest.class)))
@@ -204,8 +206,9 @@ class OrderServiceImplTest {
     @Test
     @DisplayName("getOrders: возвращает страницу заказов")
     void getOrdersReturnsPage() {
-        when(orderRepository.findAll(0, 10)).thenReturn(List.of(orderWithStatus(OrderStatus.NEW)));
-        when(orderRepository.count()).thenReturn(1L);
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(orderRepository.findAll(pageable))
+                .thenReturn(new PageImpl<>(List.of(orderWithStatus(OrderStatus.NEW)), pageable, 1));
 
         PageResponse<OrderResponse> page = orderService.getOrders(0, 10);
 
@@ -217,9 +220,9 @@ class OrderServiceImplTest {
     @Test
     @DisplayName("getOrdersByStatus: возвращает страницу заказов с нужным статусом")
     void getOrdersByStatusReturnsPage() {
-        when(orderRepository.findByStatus(OrderStatus.READY, 0, 5))
-                .thenReturn(List.of(orderWithStatus(OrderStatus.READY)));
-        when(orderRepository.countByStatus(OrderStatus.READY)).thenReturn(7L);
+        PageRequest pageable = PageRequest.of(0, 5);
+        when(orderRepository.findByStatus(OrderStatus.READY, pageable))
+                .thenReturn(new PageImpl<>(List.of(orderWithStatus(OrderStatus.READY)), pageable, 7));
 
         PageResponse<OrderResponse> page = orderService.getOrdersByStatus(OrderStatus.READY, 0, 5);
 
