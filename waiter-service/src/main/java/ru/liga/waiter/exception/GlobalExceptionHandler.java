@@ -32,7 +32,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({MenuItemNotFoundException.class, OrderNotFoundException.class})
     public ResponseEntity<ApiError> handleNotFound(RuntimeException ex, HttpServletRequest request) {
-        log.debug("Не найдено [{}]: {}", request.getRequestURI(), ex.getMessage());
+        log.warn("Не найдено [{}]: {}", request.getRequestURI(), ex.getMessage());
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request, List.of());
     }
 
@@ -43,7 +43,7 @@ public class GlobalExceptionHandler {
             InvalidOrderStatusTransitionException.class,
             OrderCannotBeCookedException.class})
     public ResponseEntity<ApiError> handleConflict(RuntimeException ex, HttpServletRequest request) {
-        log.debug("Конфликт [{}]: {}", request.getRequestURI(), ex.getMessage());
+        log.warn("Конфликт [{}]: {}", request.getRequestURI(), ex.getMessage());
         return build(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());
     }
 
@@ -53,7 +53,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(KitchenServiceUnavailableException.class)
     public ResponseEntity<ApiError> handleKitchenUnavailable(KitchenServiceUnavailableException ex,
                                                              HttpServletRequest request) {
-        log.debug("Сервис кухни недоступен [{}]", request.getRequestURI(), ex);
+        log.warn("Сервис кухни недоступен [{}]", request.getRequestURI(), ex);
         return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request, List.of());
     }
 
@@ -67,7 +67,7 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .sorted()
                 .toList();
-        log.debug("Ошибка валидации тела запроса [{}]: {}", request.getRequestURI(), details);
+        log.warn("Ошибка валидации тела запроса [{}]: {}", request.getRequestURI(), details);
         return build(HttpStatus.BAD_REQUEST, "Ошибка валидации запроса", request, details);
     }
 
@@ -81,7 +81,7 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getDefaultMessage())
                 .filter(Objects::nonNull)
                 .toList();
-        log.debug("Ошибка валидации параметров [{}]: {}", request.getRequestURI(), details);
+        log.warn("Ошибка валидации параметров [{}]: {}", request.getRequestURI(), details);
         return build(HttpStatus.BAD_REQUEST, "Ошибка валидации параметров запроса", request, details);
     }
 
@@ -91,7 +91,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex,
                                                      HttpServletRequest request) {
-        log.debug("Нечитаемое тело запроса [{}]: {}", request.getRequestURI(), ex.getMessage());
+        log.warn("Нечитаемое тело запроса [{}]: {}", request.getRequestURI(), ex.getMessage());
         return build(HttpStatus.BAD_REQUEST, "Тело запроса отсутствует или содержит некорректный JSON",
                 request, List.of());
     }
@@ -121,7 +121,7 @@ public class GlobalExceptionHandler {
         if (requiredType != null && requiredType.isEnum()) {
             message += ". Допустимые значения: " + Arrays.toString(requiredType.getEnumConstants());
         }
-        log.debug("Неверный тип параметра [{}]: {}", request.getRequestURI(), message);
+        log.warn("Неверный тип параметра [{}]: {}", request.getRequestURI(), message);
         return build(HttpStatus.BAD_REQUEST, message, request, List.of());
     }
 
@@ -132,7 +132,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleOther(Exception ex, HttpServletRequest request) {
         if (ex instanceof ErrorResponse errorResponse) {
-            log.debug("Ошибка запроса [{}]: {}", request.getRequestURI(), ex.getMessage());
+            log.warn("Ошибка запроса [{}]: {}", request.getRequestURI(), ex.getMessage());
             ResponseEntity<ApiError> response = build(errorResponse.getStatusCode(),
                     errorResponse.getBody().getDetail(), request, List.of());
             return ResponseEntity.status(response.getStatusCode())

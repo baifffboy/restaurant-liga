@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb"
+           jaxb:version="3.0"
+           targetNamespace="http://liga.ru/restaurant/dish"
+           xmlns="http://liga.ru/restaurant/dish"
+           elementFormDefault="qualified">
+
+    <xs:simpleType name="DishName">
+        <xs:restriction base="xs:string">
+            <xs:maxLength value="100"/>
+            <xs:pattern value=".*\S.*"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="IngredientName">
+        <xs:restriction base="xs:string">
+            <xs:pattern value=".*\S.*"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="CookingTime">
+        <xs:restriction base="xs:int">
+            <xs:minInclusive value="1"/>
+            <xs:maxInclusive value="1440"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:element name="dish">
+        <xs:complexType>
+            <xs:annotation>
+                <xs:appinfo>
+                    <jaxb:class name="DishXml"/>
+                </xs:appinfo>
+            </xs:annotation>
+            <xs:sequence>
+                <xs:element name="name" type="DishName"/>
+                <xs:element name="ingredient" type="IngredientName" minOccurs="1" maxOccurs="unbounded"/>
+                <xs:element name="cookingTimeMinutes" type="CookingTime"/>
+            </xs:sequence>
+            <xs:attribute name="id" type="xs:long" use="optional"/>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

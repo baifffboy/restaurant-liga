@@ -5,6 +5,7 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
@@ -32,7 +33,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(DishNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(DishNotFoundException ex, HttpServletRequest request) {
-        log.debug("Не найдено [{}]: {}", request.getRequestURI(), ex.getMessage());
+        log.warn("Не найдено [{}]: {}", request.getRequestURI(), ex.getMessage());
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request, List.of());
     }
 
@@ -41,7 +42,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(DishAlreadyExistsException.class)
     public ResponseEntity<ApiError> handleConflict(DishAlreadyExistsException ex, HttpServletRequest request) {
-        log.debug("Конфликт [{}]: {}", request.getRequestURI(), ex.getMessage());
+        log.warn("Конфликт [{}]: {}", request.getRequestURI(), ex.getMessage());
         return build(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());
     }
 
@@ -55,7 +56,7 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .sorted()
                 .toList();
-        log.debug("Ошибка валидации тела запроса [{}]: {}", request.getRequestURI(), details);
+        log.warn("Ошибка валидации тела запроса [{}]: {}", request.getRequestURI(), details);
         return build(HttpStatus.BAD_REQUEST, "Ошибка валидации запроса", request, details);
     }
 
@@ -69,7 +70,7 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getDefaultMessage())
                 .filter(Objects::nonNull)
                 .toList();
-        log.debug("Ошибка валидации параметров [{}]: {}", request.getRequestURI(), details);
+        log.warn("Ошибка валидации параметров [{}]: {}", request.getRequestURI(), details);
         return build(HttpStatus.BAD_REQUEST, "Ошибка валидации параметров запроса", request, details);
     }
 
@@ -79,7 +80,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex,
                                                      HttpServletRequest request) {
-        log.debug("Нечитаемое тело запроса [{}]: {}", request.getRequestURI(), ex.getMessage());
+        log.warn("Нечитаемое тело запроса [{}]: {}", request.getRequestURI(), ex.getMessage());
         return build(HttpStatus.BAD_REQUEST, "Тело запроса отсутствует или содержит некорректный JSON",
                 request, List.of());
     }
@@ -95,7 +96,7 @@ public class GlobalExceptionHandler {
         if (requiredType != null && requiredType.isEnum()) {
             message += ". Допустимые значения: " + Arrays.toString(requiredType.getEnumConstants());
         }
-        log.debug("Неверный тип параметра [{}]: {}", request.getRequestURI(), message);
+        log.warn("Неверный тип параметра [{}]: {}", request.getRequestURI(), message);
         return build(HttpStatus.BAD_REQUEST, message, request, List.of());
     }
 
@@ -120,7 +121,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleOther(Exception ex, HttpServletRequest request) {
         if (ex instanceof ErrorResponse errorResponse) {
-            log.debug("Ошибка запроса [{}]: {}", request.getRequestURI(), ex.getMessage());
+            log.warn("Ошибка запроса [{}]: {}", request.getRequestURI(), ex.getMessage());
             ResponseEntity<ApiError> response = build(errorResponse.getStatusCode(),
                     errorResponse.getBody().getDetail(), request, List.of());
             return ResponseEntity.status(response.getStatusCode())
@@ -131,12 +132,21 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервера", request, List.of());
     }
 
+    /**
+     * XML блюда не соответствует XSD-схеме (400).
+     */
+    @ExceptionHandler(InvalidDishXmlException.class)
+    public ResponseEntity<ApiError> handleInvalidXml(InvalidDishXmlException ex, HttpServletRequest request) {
+        log.warn("Невалидный XML [{}]: {}", request.getRequestURI(), ex.getErrors());
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request, ex.getErrors());
+    }
+
     private ResponseEntity<ApiError> build(HttpStatusCode status, String message,
                                            HttpServletRequest request, List<String> details) {
         HttpStatus resolved = HttpStatus.resolve(status.value());
         String reason = resolved != null ? resolved.getReasonPhrase() : String.valueOf(status.value());
         ApiError body = new ApiError(Instant.now(), status.value(), reason, message,
                 request.getRequestURI(), details);
-        return ResponseEntity.status(status).body(body);
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
     }
 }
