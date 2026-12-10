@@ -16,6 +16,7 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <mybatis-spring-boot.version>4.0.0</mybatis-spring-boot.version>
+        <jaxb-maven-plugin.version>4.0.8</jaxb-maven-plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -116,6 +117,21 @@
             <artifactId>spring-boot-starter-liquibase</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-oxm</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>
@@ -192,6 +208,29 @@
                         <version>${postgresql.version}</version>
                     </dependency>
                 </dependencies>
+            </plugin>
+
+            <!-- Генерация классов из XSD -->
+            <plugin>
+                <groupId>org.jvnet.jaxb</groupId>
+                <artifactId>jaxb-maven-plugin</artifactId>
+                <version>${jaxb-maven-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <schemaDirectory>src/main/resources/xsd</schemaDirectory>
+                    <schemaIncludes>
+                        <include>*.xsd</include>
+                    </schemaIncludes>
+                    <generatePackage>ru.liga.kitchen.xml</generatePackage>
+                    <generateDirectory>${project.build.directory}/generated-sources/xjc</generateDirectory>
+                    <episode>false</episode>
+                </configuration>
             </plugin>
 
         </plugins>
