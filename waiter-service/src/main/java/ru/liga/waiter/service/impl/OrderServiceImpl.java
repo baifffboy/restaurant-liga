@@ -12,11 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.liga.waiter.client.KitchenClient;
 import ru.liga.waiter.dto.kitchen.KitchenCheckRequest;
 import ru.liga.waiter.dto.kitchen.KitchenCheckResponse;
+import ru.liga.waiter.dto.request.DraftOrderCreateRequest;
 import ru.liga.waiter.dto.request.OrderCreateRequest;
+import ru.liga.waiter.dto.request.OrderItemRequest;
 import ru.liga.waiter.dto.response.OrderResponse;
 import ru.liga.waiter.dto.response.OrderStatusResponse;
 import ru.liga.waiter.dto.response.PageResponse;
 import ru.liga.waiter.exception.*;
+import ru.liga.waiter.kafka.KitchenOrderProducer;
 import ru.liga.waiter.mapper.OrderMapper;
 import ru.liga.waiter.metrics.OrderMetrics;
 import ru.liga.waiter.metrics.RejectionReason;
@@ -30,10 +33,7 @@ import ru.liga.waiter.service.OrderService;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static ru.liga.waiter.model.OrderStatus.*;
@@ -65,13 +65,17 @@ public class OrderServiceImpl implements OrderService {
             COOKING, EnumSet.of(READY, CANCELLED),
             READY, EnumSet.of(SERVED),
             SERVED, EnumSet.noneOf(OrderStatus.class),
-            CANCELLED, EnumSet.noneOf(OrderStatus.class));
+            CANCELLED, EnumSet.noneOf(OrderStatus.class),
+            CONFIRMED, EnumSet.of(CANCELLED),
+            ACCEPTED_FROM_KITCHEN, EnumSet.of(SERVED),
+            REJECTED_BY_KITCHEN, EnumSet.of(CANCELLED));
 
     OrderRepositoryInterface orderRepository;
     MenuItemRepositoryInterface menuItemRepository;
     OrderMapper orderMapper;
     KitchenClient kitchenClient;
     OrderMetrics orderMetrics;
+    KitchenOrderProducer kitchenOrderProducer;
 
     @Override
     public PageResponse<OrderResponse> getOrders(int page, int size) {
@@ -157,6 +161,107 @@ public class OrderServiceImpl implements OrderService {
         Order saved = orderRepository.save(order);
         orderMetrics.orderStatusChanged(newStatus);
         return orderMapper.toStatusResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public OrderResponse createDraftOrder(DraftOrderCreateRequest request) {
+        Instant now = Instant.now();
+        Order saved = orderRepository.save(Order.builder()
+                .tableNumber(request.tableNumber())
+                .waiterId(request.waiterId() != null ? request.waiterId() : DEFAULT_WAITER_ID)
+                .items(new ArrayList<>())
+                .status(NEW)
+                .createdAt(now)
+                .updatedAt(now)
+                .build());
+        log.info("Создан пустой заказ id={} для стола {}", saved.getId(), request.tableNumber());
+        return orderMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public OrderResponse addPosition(Long orderId, OrderItemRequest request) {
+        Order order = findOrThrow(orderId);
+        if (order.getStatus() != NEW) {
+            throw new OrderNotEditableException(orderId, order.getStatus());
+        }
+        MenuItem menuItem = menuItemRepository.findById(request.menuItemId())
+                .orElseThrow(() -> new MenuItemNotFoundException(request.menuItemId()));
+
+        // синхронная проверка по dishName: есть ли такое блюдо на кухне
+        KitchenCheckResponse check = askKitchen(List.of(orderMapper.toOrderItem(menuItem, request.quantity())));
+        if (!check.canCook()) {
+            orderMetrics.orderRejected(RejectionReason.CANNOT_BE_COOKED);
+            throw new OrderCannotBeCookedException(describe(check));
+        }
+
+        order.getItems().stream()
+                .filter(item -> menuItem.getId().equals(item.getMenuItemId()))
+                .findFirst()
+                .ifPresentOrElse(
+                        item -> item.setQuantity(item.getQuantity() + request.quantity()),
+                        () -> order.getItems().add(orderMapper.toOrderItem(menuItem, request.quantity())));
+        order.setUpdatedAt(Instant.now());
+        Order saved = orderRepository.save(order);
+        log.info("В заказ {} добавлена позиция «{}» x{}", orderId, menuItem.getName(), request.quantity());
+        return orderMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public OrderStatusResponse confirmOrder(Long id) {
+        Order order = findOrThrow(id);
+        if (order.getStatus() != NEW) {
+            throw new InvalidOrderStatusTransitionException(order.getStatus(), CONFIRMED);
+        }
+        if (order.getItems().isEmpty()) {
+            throw new OrderCannotBeCookedException("в заказе нет ни одной позиции");
+        }
+        order.setStatus(CONFIRMED);
+        order.setUpdatedAt(Instant.now());
+        Order saved = orderRepository.save(order);
+        orderMetrics.orderStatusChanged(CONFIRMED);
+
+        // асинхронная отправка заказа на кухню через Kafka (XML)
+        kitchenOrderProducer.send(saved);
+        return orderMapper.toStatusResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public void acceptFromKitchen(Long orderNo) {
+        applyKitchenStatus(orderNo, ACCEPTED_FROM_KITCHEN);
+    }
+
+    @Override
+    @Transactional
+    public void rejectByKitchen(Long orderNo, String errorMessage) {
+        log.warn("Заказ {} отклонён кухней: {}", orderNo, errorMessage);
+        applyKitchenStatus(orderNo, REJECTED_BY_KITCHEN);
+    }
+
+    /**
+     * Меняет статус подтверждённого заказа по сообщению кухни. Повторные/запоздавшие сообщения игнорируются.
+     */
+    private void applyKitchenStatus(Long orderNo, OrderStatus newStatus) {
+        Order order = findOrThrow(orderNo);
+        if (order.getStatus() != CONFIRMED) {
+            log.warn("Заказ {} в статусе {}, сообщение кухни ({}) проигнорировано", orderNo, order.getStatus(),
+                    newStatus);
+            return;
+        }
+        order.setStatus(newStatus);
+        order.setUpdatedAt(Instant.now());
+        orderRepository.save(order);
+        orderMetrics.orderStatusChanged(newStatus);
+        log.info("Статус заказа {} изменён на {}", orderNo, newStatus);
+    }
+
+    private String describe(KitchenCheckResponse check) {
+        return check.unavailableDishes().stream()
+                .map(dish -> dish.dishName() + " (" + dish.reason() + ")")
+                .collect(Collectors.joining("; "));
     }
 
     private KitchenCheckResponse askKitchen(List<OrderItem> items) {

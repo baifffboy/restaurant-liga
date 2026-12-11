@@ -6,6 +6,7 @@ spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml
     enabled: true
+    contexts: ${LIQUIBASE_CONTEXTS:seed}
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml

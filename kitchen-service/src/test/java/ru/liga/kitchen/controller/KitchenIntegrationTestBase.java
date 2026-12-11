@@ -5,6 +5,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import ru.liga.kitchen.config.TestcontainersConfig;
 
@@ -17,6 +18,7 @@ import ru.liga.kitchen.config.TestcontainersConfig;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("db")
+@TestPropertySource(properties = {"spring.liquibase.contexts=test", "spring.kafka.listener.auto-startup=false"})
 @Import(TestcontainersConfig.class)
 abstract class KitchenIntegrationTestBase {
 

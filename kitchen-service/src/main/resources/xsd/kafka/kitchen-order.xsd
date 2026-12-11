@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+    <!-- Определение корневого элемента -->
+    <xs:element name="order" type="OrderType"/>
+
+    <!-- Определение сложного типа для заказа -->
+    <xs:complexType name="OrderType">
+        <xs:sequence>
+            <xs:element name="orderNo" type="xs:integer"/>
+            <xs:element name="positions" type="PositionsType"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Определение типа для списка позиций -->
+    <xs:complexType name="PositionsType">
+        <xs:sequence>
+            <xs:element name="position" type="PositionType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Определение типа для одной позиции -->
+    <xs:complexType name="PositionType">
+        <xs:sequence>
+            <xs:element name="dishName" type="xs:string"/>
+            <xs:element name="num" type="xs:integer"/>
+        </xs:sequence>
+    </xs:complexType>
+
+</xs:schema>

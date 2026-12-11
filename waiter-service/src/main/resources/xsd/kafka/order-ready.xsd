@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+    <!-- Определение корневого элемента -->
+    <xs:element name="order" type="OrderType"/>
+
+    <!-- Определение сложного типа для заказа -->
+    <xs:complexType name="OrderType">
+        <xs:sequence>
+            <xs:element name="orderNo" type="xs:integer"/>
+        </xs:sequence>
+    </xs:complexType>
+
+</xs:schema>

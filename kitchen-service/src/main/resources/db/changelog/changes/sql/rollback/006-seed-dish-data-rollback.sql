@@ -1,0 +1,1 @@
+DELETE FROM dish WHERE short_name IN ('Пицца Маргарита', 'Борщ', 'Паста Карбонара');

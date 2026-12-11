@@ -10,5 +10,6 @@
     <include file="changes/V3_create_waiter_order_table.xml" relativeToChangelogFile="true"/>
     <include file="changes/V4_create_order_positions_table.xml" relativeToChangelogFile="true"/>
     <include file="changes/V5_create_waiter_account_name_index.xml" relativeToChangelogFile="true"/>
+    <include file="changes/V6_seed_data.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

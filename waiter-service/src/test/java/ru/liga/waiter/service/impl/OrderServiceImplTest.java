@@ -25,6 +25,7 @@ import ru.liga.waiter.dto.response.OrderResponse;
 import ru.liga.waiter.dto.response.OrderStatusResponse;
 import ru.liga.waiter.dto.response.PageResponse;
 import ru.liga.waiter.exception.*;
+import ru.liga.waiter.kafka.KitchenOrderProducer;
 import ru.liga.waiter.mapper.OrderMapper;
 import ru.liga.waiter.metrics.OrderMetrics;
 import ru.liga.waiter.model.MenuItem;
@@ -62,6 +63,9 @@ class OrderServiceImplTest {
     @Mock
     KitchenClient kitchenClient;
 
+    @Mock
+    KitchenOrderProducer kitchenOrderProducer;
+
     private final OrderMapper orderMapper = Mappers.getMapper(OrderMapper.class);
     private MeterRegistry meterRegistry;
     private OrderServiceImpl orderService;
@@ -70,7 +74,7 @@ class OrderServiceImplTest {
     void setUp() {
         meterRegistry = new SimpleMeterRegistry();
         orderService = new OrderServiceImpl(orderRepository, menuItemRepository, orderMapper, kitchenClient,
-                new OrderMetrics(meterRegistry));
+                new OrderMetrics(meterRegistry), kitchenOrderProducer);
     }
 
     private OrderCreateRequest createRequest() {

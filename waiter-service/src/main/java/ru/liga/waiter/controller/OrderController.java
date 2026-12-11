@@ -18,7 +18,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import ru.liga.waiter.dto.request.DraftOrderCreateRequest;
 import ru.liga.waiter.dto.request.OrderCreateRequest;
+import ru.liga.waiter.dto.request.OrderItemRequest;
 import ru.liga.waiter.dto.request.OrderStatusUpdateRequest;
 import ru.liga.waiter.dto.response.ApiError;
 import ru.liga.waiter.dto.response.OrderResponse;
@@ -191,5 +193,72 @@ public class OrderController {
             @Valid @RequestBody OrderStatusUpdateRequest request) {
         log.info("PATCH /api/v1/orders/{}/status -> {}", id, request.status());
         return orderServiceImpl.updateOrderStatus(id, request.status());
+    }
+
+    /**
+     * Создание пустого заказа со статусом NEW.
+     *
+     * @param request номер стола и официант
+     * @return созданный заказ
+     */
+    @Operation(summary = "Создать пустой заказ (без позиций)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Заказ создан"),
+            @ApiResponse(responseCode = "400", description = "Ошибка валидации запроса",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
+    @PostMapping("/draft")
+    @ResponseStatus(HttpStatus.CREATED)
+    public OrderResponse createDraftOrder(@Valid @RequestBody DraftOrderCreateRequest request) {
+        log.info("POST /api/v1/orders/draft, стол {}", request.tableNumber());
+        return orderServiceImpl.createDraftOrder(request);
+    }
+
+    /**
+     * Добавление позиции меню в заказ (с синхронной проверкой блюда на кухне).
+     *
+     * @param id      номер заказа
+     * @param request позиция меню и количество
+     * @return заказ с позициями
+     */
+    @Operation(summary = "Добавить позицию в заказ",
+            description = "Перед добавлением синхронно (Feign) проверяет на кухне наличие блюда по dishName")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Позиция добавлена"),
+            @ApiResponse(responseCode = "404", description = "Заказ или позиция меню не найдены",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Блюда нет на кухне или заказ уже подтверждён",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "503", description = "Сервис кухни недоступен",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
+    @PostMapping("/{id}/positions")
+    public OrderResponse addPosition(
+            @PathVariable @Positive(message = "Идентификатор должен быть положительным числом") Long id,
+            @Valid @RequestBody OrderItemRequest request) {
+        log.info("POST /api/v1/orders/{}/positions, menuItemId={}", id, request.menuItemId());
+        return orderServiceImpl.addPosition(id, request);
+    }
+
+    /**
+     * Подтверждение заказа и отправка его на кухню через Kafka.
+     *
+     * @param id номер заказа
+     * @return статус CONFIRMED
+     */
+    @Operation(summary = "Подтвердить заказ и отправить на кухню (Kafka, XML)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Заказ подтверждён и отправлен на кухню"),
+            @ApiResponse(responseCode = "404", description = "Заказ не найден",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Заказ пустой или уже подтверждён",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
+    @PostMapping("/{id}/confirm")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public OrderStatusResponse confirmOrder(
+            @PathVariable @Positive(message = "Идентификатор должен быть положительным числом") Long id) {
+        log.info("POST /api/v1/orders/{}/confirm", id);
+        return orderServiceImpl.confirmOrder(id);
     }
 }
