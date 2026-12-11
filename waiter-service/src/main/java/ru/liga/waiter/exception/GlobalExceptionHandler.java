@@ -41,7 +41,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({MenuItemAlreadyExistsException.class,
             InvalidOrderStatusTransitionException.class,
-            OrderCannotBeCookedException.class})
+            OrderCannotBeCookedException.class,
+            OrderNotEditableException.class})
     public ResponseEntity<ApiError> handleConflict(RuntimeException ex, HttpServletRequest request) {
         log.warn("Конфликт [{}]: {}", request.getRequestURI(), ex.getMessage());
         return build(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());

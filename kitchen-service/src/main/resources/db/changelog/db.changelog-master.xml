@@ -10,5 +10,6 @@
     <include file="changes/V3_create_order_to_dish_table.xml" relativeToChangelogFile="true"/>
     <include file="changes/V4_create_kitchen_order_waiter_order_no_index.xml" relativeToChangelogFile="true"/>
     <include file="changes/V5_create_order_to_dish_dish_id_index.xml" relativeToChangelogFile="true"/>
+    <include file="changes/V6_seed_dish_data.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

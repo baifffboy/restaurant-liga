@@ -61,6 +61,11 @@
         </dependency>
 
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+
+        <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
         </dependency>
@@ -221,6 +226,51 @@
                             <goal>generate</goal>
                         </goals>
                     </execution>
+                    <!-- ru.liga.kitchen.xml.kitchenorder -->
+                    <execution>
+                        <id>xjc-kitchen-order</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <schemaDirectory>src/main/resources/xsd/kafka</schemaDirectory>
+                            <schemaIncludes>
+                                <include>kitchen-order.xsd</include>
+                            </schemaIncludes>
+                            <generatePackage>ru.liga.kitchen.xml.kitchenorder</generatePackage>
+                            <generateDirectory>${project.build.directory}/generated-sources/xjc-kitchen-order</generateDirectory>
+                        </configuration>
+                    </execution>
+                    <!-- ru.liga.kitchen.xml.orderready -->
+                    <execution>
+                        <id>xjc-order-ready</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <schemaDirectory>src/main/resources/xsd/kafka</schemaDirectory>
+                            <schemaIncludes>
+                                <include>order-ready.xsd</include>
+                            </schemaIncludes>
+                            <generatePackage>ru.liga.kitchen.xml.orderready</generatePackage>
+                            <generateDirectory>${project.build.directory}/generated-sources/xjc-order-ready</generateDirectory>
+                        </configuration>
+                    </execution>
+                    <!-- ru.liga.kitchen.xml.kitchenerror -->
+                    <execution>
+                        <id>xjc-kitchen-error</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <schemaDirectory>src/main/resources/xsd/kafka</schemaDirectory>
+                            <schemaIncludes>
+                                <include>kitchen-error.xsd</include>
+                            </schemaIncludes>
+                            <generatePackage>ru.liga.kitchen.xml.kitchenerror</generatePackage>
+                            <generateDirectory>${project.build.directory}/generated-sources/xjc-kitchen-error</generateDirectory>
+                        </configuration>
+                    </execution>
                 </executions>
                 <configuration>
                     <schemaDirectory>src/main/resources/xsd</schemaDirectory>
@@ -232,6 +282,8 @@
                     <episode>false</episode>
                 </configuration>
             </plugin>
+
+
 
         </plugins>
     </build>

@@ -141,6 +141,33 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request, ex.getErrors());
     }
 
+    /**
+     * Заказ кухни не найден — 404.
+     *
+     * @param ex      исключение
+     * @param request запрос
+     * @return ответ с ошибкой
+     */
+    @ExceptionHandler(KitchenOrderNotFoundException.class)
+    public ResponseEntity<ApiError> handleOrderNotFound(KitchenOrderNotFoundException ex, HttpServletRequest request) {
+        log.warn("Заказ не найден [{}]: {}", request.getRequestURI(), ex.getMessage());
+        return build(HttpStatus.NOT_FOUND, ex.getMessage(), request, List.of());
+    }
+
+    /**
+     * Недопустимая смена статуса заказа кухни — 409.
+     *
+     * @param ex      исключение
+     * @param request запрос
+     * @return ответ с ошибкой
+     */
+    @ExceptionHandler(InvalidKitchenOrderStatusException.class)
+    public ResponseEntity<ApiError> handleOrderStatus(InvalidKitchenOrderStatusException ex,
+                                                      HttpServletRequest request) {
+        log.warn("Недопустимый статус [{}]: {}", request.getRequestURI(), ex.getMessage());
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());
+    }
+
     private ResponseEntity<ApiError> build(HttpStatusCode status, String message,
                                            HttpServletRequest request, List<String> details) {
         HttpStatus resolved = HttpStatus.resolve(status.value());

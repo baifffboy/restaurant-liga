@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Шаг 0 юзер стори: menu и waiter_account заполняются заранее. Только для контекста seed. -->
+    <changeSet id="006-seed-data" author="Ilya_Yakimov" context="seed">
+        <sqlFile path="sql/006-seed-data.sql" relativeToChangelogFile="true"/>
+        <rollback>
+            <sqlFile path="sql/rollback/006-seed-data-rollback.sql" relativeToChangelogFile="true"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

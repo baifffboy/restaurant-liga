@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+    <!-- Определение корневого элемента -->
+    <xs:element name="errorResponse" type="ErrorResponseType"/>
+
+    <!-- Определение типа для ответа об ошибке -->
+    <xs:complexType name="ErrorResponseType">
+        <xs:sequence>
+            <xs:element name="orderNo" type="xs:integer">
+                <xs:annotation>
+                    <xs:documentation>Номер заказа, в котором произошла ошибка</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+
+            <xs:element name="errorMessage" type="xs:string">
+                <xs:annotation>
+                    <xs:documentation>Текст ошибки</xs:documentation>
+                </xs:annotation>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+</xs:schema>

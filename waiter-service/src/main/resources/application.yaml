@@ -3,6 +3,17 @@ spring:
     name: waiter-service
   profiles:
     active: db
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: waiter-service
+      auto-offset-reset: earliest
+
+server:
+  port: ${SERVER_PORT:8081}
+
+kitchen-service:
+  url: ${KITCHEN_SERVICE_URL:http://localhost:8082}
 
 logging:
   file:
